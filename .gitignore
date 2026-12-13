@@ -60,15 +60,7 @@ package.json
 Firmware/serial_output.txt
 benchmark/SonicVitals_benchmark.zip
 
-# Study material: consent forms, participant data and face images are never published.
+# Local-only material (reports and study files) is never published.
 study/
-
-# Report: only the final report, final presentation and poster PDF are published.
-Report/*
-!Report/Final Project report and ppt/
-Report/Final Project report and ppt/*
-!Report/Final Project report and ppt/SonicVitals_Final_Project_Report.pdf
-!Report/Final Project report and ppt/SonicVitals_Final_Presentation.pptx
-!Report/WOPI Poster/
-Report/WOPI Poster/*
-!Report/WOPI Poster/SonicVitals_WOPI_Poster_A1.pdf
+Report/
+analysis/make_reference.py

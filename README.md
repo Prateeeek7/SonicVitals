@@ -43,7 +43,7 @@ estimates.csv, meta.json). Add the reference data to the same folder:
 - `reference.csv`: `host_time` (Unix s, same computer clock) + `hr_ref`, `rr_ref`, `spo2_ref`
 - `rpeaks.csv` (optional): `host_time` of each ECG R peak, for reference RMSSD
 
-## 4. Evaluate (fills paper Tables VI-VIII)
+## 4. Evaluate
 ```
 python3 analysis/evaluate.py data/sessions/* --out analysis/results --dev-participants P01,P02 --write-calibration
 ```
@@ -69,8 +69,7 @@ Results of the current code are in `benchmark/results_2026-12-13/`.
 | `backend/` | Host server: rPPG, acoustic PCG, quality gate, display stabiliser, recorder, tests |
 | `Frontend/` | Browser dashboard |
 | `scripts/` | Static file server for the dashboard |
-| `analysis/` | Session evaluation, reference conversion, hardware evaluation |
+| `analysis/` | Session evaluation and hardware evaluation |
 | `benchmark/` | UBFC-rPPG benchmark code, Colab notebook and results |
-| `Report/` | Final project report, final presentation and WOPI poster |
 
 Recorded sessions (`data/sessions/`) are not published.

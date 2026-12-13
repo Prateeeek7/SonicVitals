@@ -11,9 +11,8 @@ Put a file `reference.csv` in each session folder, with a `host_time` column
     hr_ref     reference heart rate, beats/min (e.g. chest-strap ECG)
     rr_ref     reference respiration rate, breaths/min (metronome rate or annotation)
     spo2_ref   reference SpO2, % (finger oximeter)
-Any other column can serve as the heart-rate reference with --hr-ref-column (for example
-hr_wrist, written by analysis/make_reference.py from wrist pulse counts); --ref-name sets the
-reference name used in the table labels.
+Any other column can serve as the heart-rate reference with --hr-ref-column (for example a
+manual pulse count); --ref-name sets the reference name used in the table labels.
 Optionally add `rpeaks.csv` with a `host_time` column holding the time of each
 ECG R peak; it gives reference RMSSD. If the reference device has its own clock,
 pass --ref-offset (seconds added to the reference times).
