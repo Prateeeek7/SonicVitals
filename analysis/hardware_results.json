@@ -1,0 +1,190 @@
+{
+ "timing": [
+  {
+   "session": "20261014_144436_AUTHOR01",
+   "audio": {
+    "blocks": 2919,
+    "duration_s": 186.7,
+    "period_ms_median": 63.994,
+    "period_ms_sd": 0.186,
+    "lost_blocks": 0,
+    "lost_pct": 0.0,
+    "drift_ppm": -513.9,
+    "arrival_jitter_ms_median": 28.9,
+    "arrival_jitter_ms_p95": 133.0
+   },
+   "video": {
+    "frames": 899,
+    "interval_ms_median": 200.0,
+    "interval_ms_sd": 107.5,
+    "fps": 5.0
+   }
+  },
+  {
+   "session": "20261014_145105_AUTHOR01",
+   "audio": {
+    "blocks": 1528,
+    "duration_s": 97.7,
+    "period_ms_median": 63.994,
+    "period_ms_sd": 0.189,
+    "lost_blocks": 0,
+    "lost_pct": 0.0,
+    "drift_ppm": -170.9,
+    "arrival_jitter_ms_median": 28.5,
+    "arrival_jitter_ms_p95": 101.3
+   },
+   "rgb": {
+    "samples": 978,
+    "interval_ms_median": 100.0,
+    "interval_ms_sd": 0.74,
+    "rate_hz": 10.0
+   },
+   "video": {
+    "frames": 489,
+    "interval_ms_median": 200.0,
+    "interval_ms_sd": 0.5,
+    "fps": 5.0
+   }
+  },
+  {
+   "session": "20261014_145611_AUTHOR01",
+   "audio": {
+    "blocks": 1528,
+    "duration_s": 97.7,
+    "period_ms_median": 63.994,
+    "period_ms_sd": 0.203,
+    "lost_blocks": 0,
+    "lost_pct": 0.0,
+    "drift_ppm": 52.5,
+    "arrival_jitter_ms_median": 30.2,
+    "arrival_jitter_ms_p95": 121.4
+   },
+   "rgb": {
+    "samples": 978,
+    "interval_ms_median": 100.0,
+    "interval_ms_sd": 0.7,
+    "rate_hz": 10.0
+   },
+   "video": {
+    "frames": 482,
+    "interval_ms_median": 200.0,
+    "interval_ms_sd": 63.8,
+    "fps": 5.0
+   }
+  },
+  {
+   "session": "20261014_151513_AUTHOR01",
+   "audio": {
+    "blocks": 1668,
+    "duration_s": 106.7,
+    "period_ms_median": 63.994,
+    "period_ms_sd": 0.217,
+    "lost_blocks": 0,
+    "lost_pct": 0.0,
+    "drift_ppm": 665.4,
+    "arrival_jitter_ms_median": 26.7,
+    "arrival_jitter_ms_p95": 86.3
+   },
+   "rgb": {
+    "samples": 1001,
+    "interval_ms_median": 100.0,
+    "interval_ms_sd": 202.38,
+    "rate_hz": 10.0
+   },
+   "video": {
+    "frames": 527,
+    "interval_ms_median": 200.0,
+    "interval_ms_sd": 61.0,
+    "fps": 5.0
+   }
+  },
+  {
+   "session": "20261014_152023_AUTHOR01",
+   "audio": {
+    "blocks": 1091,
+    "duration_s": 69.8,
+    "period_ms_median": 63.994,
+    "period_ms_sd": 0.186,
+    "lost_blocks": 0,
+    "lost_pct": 0.0,
+    "drift_ppm": 128.8,
+    "arrival_jitter_ms_median": 18.6,
+    "arrival_jitter_ms_p95": 106.7
+   },
+   "video": {
+    "frames": 349,
+    "interval_ms_median": 200.0,
+    "interval_ms_sd": 0.2,
+    "fps": 5.0
+   }
+  }
+ ],
+ "ablation": [
+  {
+   "session": "20261008_233713_AUTHOR01",
+   "duration_s": 76.1,
+   "windows": 10,
+   "snr_jpeg_5fps": -3.42,
+   "snr_raw_5fps": -4.01,
+   "snr_raw_10hz": -5.32,
+   "gain_raw5_vs_jpeg": -0.62,
+   "gain_raw10_vs_jpeg": -1.55,
+   "windows_raw10_better": 4,
+   "gate_pass_jpeg": 0,
+   "gate_pass_raw10": 0
+  },
+  {
+   "session": "20261014_145105_AUTHOR01",
+   "duration_s": 97.6,
+   "windows": 14,
+   "snr_jpeg_5fps": -3.25,
+   "snr_raw_5fps": -4.31,
+   "snr_raw_10hz": -4.42,
+   "gain_raw5_vs_jpeg": -0.4,
+   "gain_raw10_vs_jpeg": -1.02,
+   "windows_raw10_better": 1,
+   "gate_pass_jpeg": 0,
+   "gate_pass_raw10": 0
+  },
+  {
+   "session": "20261014_145611_AUTHOR01",
+   "duration_s": 97.6,
+   "windows": 14,
+   "snr_jpeg_5fps": -3.13,
+   "snr_raw_5fps": -2.1,
+   "snr_raw_10hz": -4.0,
+   "gain_raw5_vs_jpeg": 1.03,
+   "gain_raw10_vs_jpeg": 0.09,
+   "windows_raw10_better": 7,
+   "gate_pass_jpeg": 6,
+   "gate_pass_raw10": 3
+  },
+  {
+   "session": "20261014_151513_AUTHOR01",
+   "duration_s": 106.6,
+   "windows": 15,
+   "snr_jpeg_5fps": -3.58,
+   "snr_raw_5fps": -2.63,
+   "snr_raw_10hz": -6.03,
+   "gain_raw5_vs_jpeg": 0.83,
+   "gain_raw10_vs_jpeg": -2.51,
+   "windows_raw10_better": 1,
+   "gate_pass_jpeg": 1,
+   "gate_pass_raw10": 0
+  }
+ ],
+ "exposure": {
+  "session": "20261014_151513_AUTHOR01",
+  "duration_s": 106.6,
+  "exposure_changes": 1,
+  "exposure_start": 291,
+  "exposure_end": 204,
+  "clip_pct_first3s": 11.31,
+  "clip_pct_last30s": 0.0,
+  "dark_pct_first3s": 0.19,
+  "dark_pct_last30s": 0.26,
+  "level_first3s": 153.9,
+  "level_last30s": 129.4,
+  "settle_s": 1.6
+ }
+}

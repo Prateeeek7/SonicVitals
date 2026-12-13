@@ -11,6 +11,9 @@ Put a file `reference.csv` in each session folder, with a `host_time` column
     hr_ref     reference heart rate, beats/min (e.g. chest-strap ECG)
     rr_ref     reference respiration rate, breaths/min (metronome rate or annotation)
     spo2_ref   reference SpO2, % (finger oximeter)
+Any other column can serve as the heart-rate reference with --hr-ref-column (for example
+hr_wrist, written by analysis/make_reference.py from wrist pulse counts); --ref-name sets the
+reference name used in the table labels.
 Optionally add `rpeaks.csv` with a `host_time` column holding the time of each
 ECG R peak; it gives reference RMSSD. If the reference device has its own clock,
 pass --ref-offset (seconds added to the reference times).
@@ -22,6 +25,11 @@ Usage
 
 Participants listed in --dev-participants are used ONLY to fit the SpO2
 calibration (A, B) and are excluded from every reported metric.
+
+Besides re-running the DSP on the recorded signals, the script scores what the live dashboard
+showed: the heart-rate card value logged in estimates.csv (median over each window; rows recorded
+in demo mode are ignored). "live_shown" uses every value the card displayed, "live_confirmed"
+only values with a STABLE or CHANGED badge.
 """
 import argparse
 import json
@@ -37,7 +45,8 @@ import vitals_dsp as dsp   # noqa: E402
 
 WINDOW_S = 30.0
 RMSSD_WINDOW_S = 60.0
-CONFIGS = ['green', 'chrom_nogate', 'chrom_gate', 'acoustic', 'fused']
+CONFIGS = ['green', 'chrom_nogate', 'chrom_gate', 'acoustic', 'fused', 'live_shown', 'live_confirmed']
+CONFIRMED_STATES = {'STABLE', 'CHANGED'}
 
 
 # ---------------------------------------------------------------- loading
@@ -72,8 +81,40 @@ def load_session(path, allow_webcam=False):
     ref = pd.read_csv(os.path.join(path, 'reference.csv')) if os.path.exists(os.path.join(path, 'reference.csv')) else None
     rpeaks = pd.read_csv(os.path.join(path, 'rpeaks.csv'))['host_time'].to_numpy() \
         if os.path.exists(os.path.join(path, 'rpeaks.csv')) else None
+    live = None
+    est_path = os.path.join(path, 'estimates.csv')
+    if os.path.exists(est_path):
+        live = pd.read_csv(est_path)
+        if 'demo_mode' in live:                      # simulated (demo) values are never evaluated
+            live = live[live['demo_mode'].fillna(0) == 0]
+        if not allow_webcam and 'source' in live:
+            live = live[live['source'] == 'ESP32_S3_CAM']
     return dict(meta=meta, frames=frames, audio=audio, audio_t0=audio_t0, fs=fs_audio, ref=ref, rpeaks=rpeaks,
-                blocks=pd.read_csv(blocks_path) if os.path.exists(blocks_path) else None)
+                blocks=pd.read_csv(blocks_path) if os.path.exists(blocks_path) else None, live=live)
+
+
+def live_in_window(s, t_end):
+    """Median of what the dashboard showed in the window; None unless a value was shown for at
+    least half of the window's updates."""
+    out = dict(live_shown=None, live_confirmed=None, spo2_live=None)
+    L = s.get('live')
+    if L is None or 'hr_card' not in L:
+        return out
+    w = L[(L['host_time'] > t_end - WINDOW_S) & (L['host_time'] <= t_end)]
+    if not len(w):
+        return out
+    half = 0.5 * len(w)
+    shown = w['hr_card'].dropna()
+    if len(shown) >= half:
+        out['live_shown'] = float(shown.median())
+    conf = w.loc[w['hr_card_state'].isin(CONFIRMED_STATES), 'hr_card'].dropna()
+    if len(conf) >= half:
+        out['live_confirmed'] = float(conf.median())
+    if 'spo2_estimate' in w:
+        sp = w['spo2_estimate'].dropna()
+        if len(sp) >= half:
+            out['spo2_live'] = float(sp.median())
+    return out
 
 
 # ---------------------------------------------------------------- bench
@@ -157,6 +198,9 @@ def evaluate_session(s, calibration, ref_offset):
         row['rr_est'] = est['chrom_gate']['rr']
         row['spo2_ratio'] = est['chrom_gate']['spo2_ratio']
         row['spo2_est'] = est['chrom_gate']['spo2']
+        live = live_in_window(s, t)
+        row['hr_live_shown'], row['hr_live_confirmed'] = live['live_shown'], live['live_confirmed']
+        row['spo2_live'] = live['spo2_live']
         rows.append(row)
         t += WINDOW_S
 
@@ -250,6 +294,9 @@ def main():
     ap.add_argument('--dev-participants', default='', help='comma-separated IDs used only for calibration')
     ap.add_argument('--ref-offset', type=float, default=0.0)
     ap.add_argument('--allow-webcam', action='store_true')
+    ap.add_argument('--hr-ref-column', default='hr_ref',
+                    help='reference.csv column used as the heart-rate reference (e.g. hr_wrist)')
+    ap.add_argument('--ref-name', default='ECG', help='name of the heart-rate reference in the table labels')
     ap.add_argument('--write-calibration', action='store_true',
                     help='write backend/spo2_calibration.json from the development participants')
     args = ap.parse_args()
@@ -258,6 +305,10 @@ def main():
 
     sessions = [load_session(p, args.allow_webcam) for p in args.sessions if os.path.exists(os.path.join(p, 'meta.json'))]
     print(f'{len(sessions)} sessions loaded', file=sys.stderr)
+    if args.hr_ref_column != 'hr_ref':
+        for s in sessions:
+            if s['ref'] is not None:
+                s['ref'] = s['ref'].assign(hr_ref=s['ref'][args.hr_ref_column] if args.hr_ref_column in s['ref'] else np.nan)
 
     # Pass 1: development participants, uncalibrated, to fit SpO2 (A, B)
     dev_rows = [r for s in sessions if s['meta']['participant'] in dev for r in evaluate_session(dict(s), None, args.ref_offset)]
@@ -282,18 +333,27 @@ def main():
     rms = allw[allw['kind'] == 'rmssd']
 
     subj = win['participant'].to_numpy()
+    ref = args.ref_name
     table6 = {
-        'HR, optical only (ECG), beats/min': agreement(win['hr_chrom_gate'], win['hr_ref'], subj, aami=True),
-        'HR, acoustic only (ECG), beats/min': agreement(win['hr_acoustic'], win['hr_ref'], subj, aami=True),
-        'HR, fused (ECG), beats/min': agreement(win['hr_fused'], win['hr_ref'], subj, aami=True),
+        f'HR, live dashboard, all shown ({ref}), beats/min': agreement(win['hr_live_shown'], win['hr_ref'], subj, aami=True),
+        f'HR, live dashboard, confirmed ({ref}), beats/min': agreement(win['hr_live_confirmed'], win['hr_ref'], subj, aami=True),
+        f'HR, optical only, recomputed ({ref}), beats/min': agreement(win['hr_chrom_gate'], win['hr_ref'], subj, aami=True),
+        f'HR, acoustic only ({ref}), beats/min': agreement(win['hr_acoustic'], win['hr_ref'], subj, aami=True),
+        f'HR, fused ({ref}), beats/min': agreement(win['hr_fused'], win['hr_ref'], subj, aami=True),
         'RR, optical, breaths/min': agreement(win['rr_est'], win['rr_ref'], subj),
-        '$\\mathrm{SpO_2}$, exploratory, \\%': agreement(win['spo2_est'], win['spo2_ref'], subj),
+        '$\\mathrm{SpO_2}$, live, exploratory, \\%': agreement(win['spo2_live'], win['spo2_ref'], subj),
+        '$\\mathrm{SpO_2}$, recomputed, exploratory, \\%': agreement(win['spo2_est'], win['spo2_ref'], subj),
     }
+    # Leave out rows with no reference at all, and estimators that produced no value in any window.
+    estimators = {k: c for k, c in zip(table6, ['hr_live_shown', 'hr_live_confirmed', 'hr_chrom_gate', 'hr_acoustic',
+                                                 'hr_fused', 'rr_est', 'spo2_live', 'spo2_est'])}
+    table6 = {k: v for k, v in table6.items() if v['windows'] > 0 and win[estimators[k]].notna().any()}
     if len(rms):
         table6['RMSSD, acoustic (ECG R--R), ms'] = agreement(rms['rmssd_est'], rms['rmssd_ref'], rms['participant'].to_numpy())
 
     table7 = {}
-    for cfg in CONFIGS:
+    configs = [cfg for cfg in CONFIGS if win[f'hr_{cfg}'].notna().any()]
+    for cfg in configs:
         col = f'hr_{cfg}'
         table7[cfg] = {c: agreement(g[col], g['hr_ref'], g['participant'].to_numpy()).get('mae', np.nan)
                        for c, g in win.groupby('condition')}
@@ -310,8 +370,9 @@ def main():
         conds = sorted({c for v in table7.values() for c in v if c != 'All'})
         fh.write('% columns: ' + ' & '.join(conds + ['All']) + '\n')
         names = {'green': 'Green channel only', 'chrom_nogate': 'CHROM, no gate', 'chrom_gate': 'CHROM + face gate',
-                 'acoustic': 'Acoustic PCG only', 'fused': 'Fused (Eq.~\\ref{eq:fusion})'}
-        for cfg in CONFIGS:
+                 'acoustic': 'Acoustic PCG only', 'fused': 'Fused (Eq.~\\ref{eq:fusion})',
+                 'live_shown': 'Live dashboard, all shown', 'live_confirmed': 'Live dashboard, confirmed'}
+        for cfg in configs:
             fh.write(names[cfg] + ' & ' + ' & '.join(fmt(table7[cfg].get(c)) for c in conds + ['All']) + ' \\\\\n')
         b = bench.mean(numeric_only=True)
         fh.write(f'\n% Table VIII (means over sessions): fps {fmt(b.get("fps"))}, jitter SD {fmt(b.get("jitter_sd_ms"),1)} ms, '
@@ -332,7 +393,10 @@ def bland_altman_plots(win, out):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    pairs = [('hr_fused', 'hr_ref', 'Heart rate (beats/min)'), ('rr_est', 'rr_ref', 'Respiration (breaths/min)')]
+    hr_col = 'hr_live_shown' if win['hr_live_shown'].notna().any() else 'hr_fused'
+    second = ('rr_est', 'rr_ref', 'Respiration (breaths/min)') if win['rr_ref'].notna().any() else \
+        (('spo2_live' if win['spo2_live'].notna().any() else 'spo2_est'), 'spo2_ref', 'SpO2 (%), exploratory')
+    pairs = [(hr_col, 'hr_ref', 'Heart rate (beats/min)'), second]
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8))
     for ax, (e, r, label) in zip(axes, pairs):
         d = win[[e, r, 'participant']].dropna()

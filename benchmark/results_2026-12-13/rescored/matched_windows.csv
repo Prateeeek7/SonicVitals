@@ -1,0 +1,9 @@
+method,coverage_pct,mae_all,rmse_all,mae_gated_windows,mae_ci95,rmse_gated_windows,r_gated_windows,within5_gated_windows,n_gated_windows
+GREEN,100.0,22.04,34.21,22.15,7.65-36.69,34.78,-0.138,52.0,25
+CHROM,100.0,2.4,6.48,1.09,0.10-2.99,4.77,0.93,96.0,25
+POS,100.0,2.08,5.41,1.46,0.08-3.11,3.86,0.952,88.0,25
+TS-CAN [PURE->UBFC-rPPG],100.0,1.68,4.95,0.68,0.14-1.19,1.95,0.989,92.0,25
+PhysNet [PURE->UBFC-rPPG],100.0,1.9,5.0,1.37,0.50-2.63,3.42,0.967,88.0,25
+EfficientPhys [PURE->UBFC-rPPG],100.0,3.88,9.09,3.82,0.30-10.57,9.35,0.832,80.0,25
+SonicVitals (raw),100.0,2.46,5.55,1.69,0.93-2.47,2.82,0.976,88.0,25
+SonicVitals (gated),69.4,1.69,2.82,1.69,0.93-2.47,2.82,0.976,88.0,25

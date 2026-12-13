@@ -1,6 +1,6 @@
 # SonicVitals
 
-ESP32-S3 node (OV2640 camera + INMP441 chest microphone + SSD1306 OLED) streaming to a
+ESP32-S3 node (GC2145 camera + INMP441 chest microphone + SSD1306 OLED) streaming to a
 Python host that estimates heart rate (camera rPPG + acoustic PCG, fused), respiration
 rate and RMSSD, with a browser workstation. Research prototype — not a medical device.
 
@@ -26,10 +26,13 @@ Wi-Fi: copy `wifi_secrets.example.h` to `wifi_secrets.h` and fill in your 2.4 GH
 
 ## 2. Run host + UI
 ```
-./start.sh                                  # http://localhost:3000, node over Wi-Fi, hardware input only
-SONICVITALS_WEBCAM=1 ./start.sh             # development only: fall back to the laptop webcam
-./start.sh                                  # esp32s3_uart build uses 1 Mbaud (the default)
+./start_all.sh                              # backend :5001 + dashboard http://localhost:3001, finds the node over Wi-Fi
+./start_all.sh --webcam                     # use the laptop webcam as the camera (node mic still used if online)
+./start_all.sh --no-browser --node-wait 60  # do not open the browser; look for the node for up to 60 s
 ```
+`start_all.sh` checks the Python packages and the Wi-Fi band (the node needs 2.4 GHz), scans the Mac's subnet
+for the node on TCP 3333, starts both servers, waits until they answer and prints the node, camera and
+microphone status. Ctrl+C stops everything. Logs: `data/server.log`, `data/frontend.log`. `start.sh` just calls `start_all.sh`.
 Check the **Device Management** tab: measured frame rate must be >= 5 fps (ideally 10-15),
 frames rejected < 1 %, audio blocks lost < 1 %, video source = ESP32-S3.
 
@@ -54,7 +57,20 @@ python3 -m pytest backend/tests -q
 The unit tests use synthetic signals to check the DSP; the running system only ever shows
 data measured by the node.
 
-`Server/` is the older PySide prototype and is not used by `start.sh`. Original pre-fix sources are in `archive/pre_fix/`.
+## Benchmark
+`benchmark/` runs SonicVitals and reference rPPG methods on UBFC-rPPG (see `benchmark/README.md`).
+Results of the current code are in `benchmark/results_2026-12-13/`.
+`analysis/hardware_eval.py` measures the prototype's stream timing and exposure control from a recorded session.
 
-The earlier simulator and demo-values tools were removed from the working tree; they are kept
-for reference only in `archive/simulation/`.
+## Repository layout
+| Path | Contents |
+|---|---|
+| `Firmware/` | ESP32-S3 node firmware (PlatformIO) |
+| `backend/` | Host server: rPPG, acoustic PCG, quality gate, display stabiliser, recorder, tests |
+| `Frontend/` | Browser dashboard |
+| `scripts/` | Static file server for the dashboard |
+| `analysis/` | Session evaluation, reference conversion, hardware evaluation |
+| `benchmark/` | UBFC-rPPG benchmark code, Colab notebook and results |
+| `Report/` | Final project report, final presentation and WOPI poster |
+
+Recorded sessions (`data/sessions/`) are not published.
